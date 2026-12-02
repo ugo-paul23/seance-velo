@@ -66,6 +66,15 @@ const CASES = [
   { name: "retours à la ligne perdus, en % de FTP", text: "10min @ 55-75% FTP 3x 8min @ 105%, 4min @ 50% 10min @ 50%", ftp: 300, blocks: 8, total: 3360 },
   { name: "retours à la ligne perdus, nom avec chiffre", text: "Bloc 1: 5min @ 200W Z2: 20min @ 180W", blocks: 2, total: 1500, names: ["Bloc 1", "Z2"] },
   { name: "« 200W pendant 10min » n'est pas découpé à tort", text: "200W pendant 10min\n5min @ 90rpm 250W", blocks: 2, total: 900 },
+  // Séance signalée par un testeur (copiée telle quelle), et sa réécriture par une IA.
+  { name: "séance réelle : easy / full rest, « 4 sets of 6min : », FTP déduite, cadence globale", text: "Warm-up :\n8min from 100 to 187W\n30sec @ 187W / 30sec easy\n30sec @ 205W / 30sec easy\n-Rest 2min-\n\n4 sets of 6min :\n3min @ 172W (92% FTP)\n3min @ 181W (97% FTP)\n-2min full rest-\n\nCool down : 4min easy\n\nTotal : ≈ 46min\nNormalement : @RPE8\n\n⚙️ Cadence 85-95 rpm", blocks: 19, total: 2880,
+    first: [[480, 100, 187, "85-95"], [30, 187, 187, "85-95"], [30, 103, 103, "85-95"], [30, 205, 205, "85-95"], [30, 103, 103, "85-95"], [120, 84, 84, null], [180, 172, 172, "85-95"], [180, 181, 181, "85-95"], [120, 84, 84, null]],
+    names: [undefined, undefined, "Récup", undefined, "Récup", "Repos", "Effort 1/4", "Effort 1/4", "Repos 1/4"], warn: /FTP déduite de ta séance : 187 W/ },
+  { name: "réécriture IA en % sans FTP : rien d'inventé, on demande la FTP", text: "8min from 100 to 187W\n30sec @ 187W, 30sec easy\n30sec @ 205W, 30sec easy\n2min full rest\n4x 3min @ 92%, 3min @ 97%, 2min full rest\n4min easy\nTotal: 46min", blocks: 0, total: 0, warn: /indique ta FTP/ },
+  { name: "réécriture IA en % avec la FTP : séance complète", text: "8min from 100 to 187W\n30sec @ 187W, 30sec easy\n30sec @ 205W, 30sec easy\n2min full rest\n4x 3min @ 92%, 3min @ 97%, 2min full rest\n4min easy\nTotal: 46min", ftp: 187, blocks: 19, total: 2880 },
+  { name: "« 2min récup » et « 5min repos » sans watts deviennent des blocs faciles", text: "4x 3min @ 264W, 2min récup\n5min repos", ftp: 300, blocks: 9, total: 1500, first: [[180, 264, 264, null], [120, 165, 165, null]], names: ["Effort 1/4", "Récup 1/4"] },
+  { name: "« Cadence : 90 rpm » s'applique aux blocs sans cadence", text: "Cadence : 90 rpm\n10min @ 200W\n5min @ 100rpm, 250W", blocks: 2, total: 900, first: [[600, 200, 200, 90], [300, 250, 250, 100]] },
+  { name: "« Total : ≈ » tolère un petit écart", text: "40min @ 200W\nTotal : ≈ 42min", blocks: 1, total: 2400, noWarn: true },
   { name: "effort sous la FTP reste nommé Effort", text: "4x 3min @ 264W, 2min @ 156W\nFTP: 300W", blocks: 8, total: 1200, names: ["Effort 1/4", "Récup 1/4"] }
 ];
 
@@ -80,7 +89,7 @@ for (const c of CASES) {
     assert.equal(r.blocks.length, c.blocks, "nombre de blocs" + show);
     assert.equal(r.total, c.total, "durée totale (s)" + show);
     (c.first || []).forEach(([dur, a, b, rpm], i) => assert.deepEqual([r.blocks[i].dur, r.blocks[i].a, r.blocks[i].b, r.blocks[i].rpm], [dur, a, b, rpm], `bloc ${i + 1}` + show));
-    (c.names || []).forEach((n, i) => assert.equal(r.blocks[i].name, n, `nom du bloc ${i + 1}` + show));
+    (c.names || []).forEach((n, i) => n !== undefined && assert.equal(r.blocks[i].name, n, `nom du bloc ${i + 1}` + show));
     if (c.warn) assert.ok(r.warnings.some(w => c.warn.test(w)), "avertissement attendu" + show);
     if (c.noWarn) assert.deepEqual(r.warnings, [], "aucun avertissement" + show);
   });
