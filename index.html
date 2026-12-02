@@ -271,15 +271,28 @@ pre#prompt { white-space: pre-wrap; background: var(--panel); border-radius: 8px
 
   <details>
     <summary>Ta séance est écrite autrement ?</summary>
-    <p>Copie ce texte dans n'importe quelle IA (ChatGPT, Claude, Gemini…), colle ta séance à la fin, puis colle sa réponse ici.</p>
-    <pre id="prompt">Réécris ma séance de vélo ci-dessous dans ce format exact, une ligne par bloc, dans un bloc de code, sans aucun autre texte (pas de guillemets, pas de numéros, pas de gras, pas de sous-liste). Exemples de lignes :
+    <p>Copie ce texte dans n'importe quelle IA (ChatGPT, Claude, Gemini…) et colle ta séance à la fin. Si elle te pose des questions (watts des récups, FTP…), réponds-lui, puis colle sa réponse ici avec le bouton Copier de son bloc de code.</p>
+    <pre id="prompt">Tu vas réécrire ma séance de home trainer (collée en bas) pour une app qui lit un format précis.
+
+1. D'abord, vérifie s'il manque une info. Si oui, pose-moi tes questions, toutes en une fois, et attends mes réponses avant d'écrire la séance :
+- un bloc sans watts (« easy », « récup », « souple », RPE…) : demande combien de watts. Propose environ 40 % de ma FTP (RPE 3-4), en watts.
+- « full rest », « repos », « rest » : demande si c'est bien 0 W (arrêt de pédalage). Propose 0 W.
+- s'il faut ma FTP pour calculer des watts et qu'elle n'est ni donnée ni déductible, demande-la.
+- si quelque chose d'autre est ambigu (nombre de répétitions, durée…), demande.
+S'il ne manque rien, passe directement à l'étape 2.
+
+2. Puis réponds UNIQUEMENT avec la séance, dans un bloc de code, une ligne par bloc, sans aucun autre texte (pas de guillemets, pas de numéros, pas de gras, pas de sous-liste). Exemples de lignes :
+Échauffement: 10min from 118 to 215W @ 90rpm
 5min @ 85rpm, 215W
-10min from 118 to 215W
 4x 3min @ 100rpm, 264W, 2min @ 85rpm, 156W
-Une répétition tient sur UNE seule ligne, comme ci-dessus.
-Durées en min et sec (1min 30sec). Puissance en W : si ma séance donne des watts, garde les watts. N'écris des % de FTP (90%) que si ma séance n'a que des %, et ajoute alors la ligne FTP. Pour une récup ou un repos sans puissance, écris easy (ex. 2min easy). Si la séance est en zones ou en ressenti, convertis en % de FTP. Cadence en rpm seulement si elle est donnée.
-Tu peux commencer une ligne par un nom suivi de deux-points (Échauffement: 10min from 118 to 215W).
-À la fin, ajoute FTP: 300W si la séance donne une FTP (ou si on peut la déduire, ex. 172W = 92% → FTP: 187W), Cadence: 85-95rpm si une cadence générale est donnée, et Total: 77min si elle donne une durée totale.
+2min @ 0W
+Règles :
+- Puissance toujours en watts (W). Si la séance donne des watts et des % (ex. 172W (92% FTP)), garde seulement les watts. Si elle n'a que des %, convertis en watts avec ma FTP.
+- Une répétition tient sur UNE seule ligne, comme ci-dessus.
+- Durées en min et sec (1min 30sec).
+- Si une cadence générale est donnée (ex. « Cadence 85-95 rpm »), ajoute-la à chaque bloc d'effort (@ 85-95rpm), pas aux blocs à 0 W.
+- Tu peux commencer une ligne par un nom suivi de deux-points (Échauffement: …).
+- À la fin, ajoute Total: 46min si la séance donne une durée totale.
 
 Ma séance :
 [colle ta séance ici]</pre>
@@ -572,11 +585,11 @@ Ma séance :
           easy: !!s.power.easy, rest: !!s.power.rest
         };
       });
-    // Blocs « easy » / « repos » : 55 % / 45 % de la FTP, ou, sans FTP, du bloc dur le plus long.
+    // Blocs « easy » : 40 % de la FTP (RPE 3-4), ou, sans FTP, du bloc dur le plus long. « Full rest » / « repos » : 0 W.
     const hard = blocks.filter(b => !b.easy);
     const longHard = hard.filter(b => b.dur >= 120).map(b => Math.max(b.a, b.b));
     const base = ftp || (longHard.length ? Math.max(...longHard) : hard.length ? Math.max(...hard.map(b => Math.max(b.a, b.b))) : 200);
-    blocks.forEach(b => { if (b.easy) b.a = b.b = Math.round(base * (b.rest ? 0.45 : 0.55)); });
+    blocks.forEach(b => { if (b.easy) b.a = b.b = b.rest ? 0 : Math.round(base * 0.4); });
     const long = blocks.filter(b => b.dur >= 120 && !b.easy).map(b => Math.max(b.a, b.b));
     const ref = ftp || (long.length ? Math.max(...long) : Math.max(1, ...blocks.map(b => Math.max(b.a, b.b))));
     const th = ftp ? [0.75, 0.9, 1.05] : [0.65, 0.8, 0.95];
@@ -611,7 +624,7 @@ Ma séance :
     return h ? `${h}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}` : `${m}:${String(sec).padStart(2, "0")}`;
   }
   const fmtCd = ms => fmt(Math.ceil(Math.max(0, ms) / 1000) * 1000);
-  const powTxt = b => b.easy ? `souple ~${b.a} W` : b.ramp ? `${b.a} → ${b.b} W` : b.range ? `${b.range[0]}-${b.range[1]} W` : `${b.a} W`;
+  const powTxt = b => b.rest ? "0 W (repos)" : b.easy ? `souple ~${b.a} W` : b.ramp ? `${b.a} → ${b.b} W` : b.range ? `${b.range[0]}-${b.range[1]} W` : `${b.a} W`;
   const rpmTxt = b => !b.rpm ? "libre" : b.rpm.lo === b.rpm.hi ? `${b.rpm.lo}` : `${b.rpm.lo}-${b.rpm.hi}`;
 
   // ---------- Profil ----------
