@@ -460,6 +460,7 @@ Ma séance :
     if (guesses.length) { guesses.sort((x, y) => x - y); out.ftpGuess = Math.round(guesses[Math.floor(guesses.length / 2)]); }
     let group = null; // répétition annoncée seule sur sa ligne (« 4x : ») suivie de ses blocs en sous-liste
 
+    const SECTION_START = /^(cool[\s-]*down|retour\s+au\s+calme|r[ée]cup[ée]ration\s+finale|warm[\s-]*up|[ée]chauffement|fin\s+de\s+s[ée]ance)(?![a-zà-ÿ])/i;
     const flush = () => {
       if (!group) return;
       const g = group; group = null;
@@ -480,6 +481,8 @@ Ma séance :
     lines.forEach((raw, i) => {
       const n = i + 1;
       if (!raw.trim()) endVert();
+      // Série annoncée par « … : » : elle court jusqu'à la ligne vide, ou jusqu'à une nouvelle partie (« Cool down: … »).
+      if (group && group.untilBlank && raw.trim() && SECTION_START.test(normalize(clean(raw)))) flush();
       if (group && raw.trim() && !(group.untilBlank || indentOf(raw) > group.indent || (!group.bullet && bulleted(raw)))) flush();
       if (group && !raw.trim()) { if (group.items.length) flush(); return; }
       let line = normalize(clean(raw));
@@ -525,7 +528,7 @@ Ma séance :
       else if ((m = line.match(REP_TAIL))) { reps = +(m[1] || m[2]); line = line.slice(0, m.index); }
       const groups = durationGroups(line);
       if (!groups.length) {
-        if (reps > 1 && !group) { group = { reps, label, line: n, indent: indentOf(raw), bullet: bulleted(raw), items: [] }; return; }
+        if (reps > 1 && !group) { group = { reps, label, line: n, indent: indentOf(raw), bullet: bulleted(raw), items: [], untilBlank: /:\s*$/.test(clean(raw)) && !bulleted(raw) }; return; }
         // « ⚙️ Cadence 85-95 rpm » seule sur sa ligne : cadence par défaut pour les blocs qui n'en donnent pas.
         if (!label && /cadence|rpm/i.test(line) && parseRpm(line)) { out.defaultRpm = parseRpm(line); return; }
         endVert(); out.notes.push(raw.trim()); lastNote = label || line; return;
@@ -533,7 +536,7 @@ Ma séance :
       endVert();
       // « 4 sets of 6min : » puis les blocs en dessous : en-tête de répétition (sa durée est un résumé, pas un bloc).
       if (reps > 1 && !group && /:\s*$/.test(line) && !parsePower(line.replace(/:\s*$/, ""))) {
-        group = { reps, label, line: n, indent: indentOf(raw), bullet: bulleted(raw), items: [], untilBlank: true };
+        group = { reps, label, line: n, indent: indentOf(raw), bullet: bulleted(raw), items: [], untilBlank: !bulleted(raw) };
         return;
       }
       if (/\d\s*x\s*\d/i.test(line))
@@ -550,6 +553,10 @@ Ma séance :
         return;
       }
       if (valid.length < parts.length) out.warnings.push(`Ligne ${n} : une partie sans puissance a été ignorée.`);
+      // Série « … : » sans ligne vide après : un bloc plus long que toute la série jusque-là est la partie suivante.
+      if (group && group.untilBlank && group.items.length >= 2 && valid.reduce((s, p) => s + p.sec, 0) * reps > group.items.reduce((s, p) => s + p.sec, 0)) {
+        group.cut = true; flush();
+      }
       if (group) {
         for (let r = 0; r < reps; r++) valid.forEach(p => group.items.push(p));
         return;
@@ -559,6 +566,8 @@ Ma séance :
       }
     });
     endVert();
+    if (group && group.untilBlank && group.items.length)
+      out.warnings.push(`Ligne ${group.line} : répétition ×${group.reps} appliquée à toutes les lignes suivantes (aucune ligne vide ne marque la fin de la série). Vérifie le tableau, et ajoute une ligne vide après la série si besoin.`);
     flush();
     return out;
   }
@@ -590,6 +599,8 @@ Ma séance :
     const longHard = hard.filter(b => b.dur >= 120).map(b => Math.max(b.a, b.b));
     const base = ftp || (longHard.length ? Math.max(...longHard) : hard.length ? Math.max(...hard.map(b => Math.max(b.a, b.b))) : 200);
     blocks.forEach(b => { if (b.easy) b.a = b.b = b.rest ? 0 : Math.round(base * 0.4); });
+    const easyOne = blocks.find(b => b.easy && !b.rest);
+    if (easyOne && !ftp) warnings.push(`Blocs « easy » estimés à ~${easyOne.a} W (40 % de ton bloc le plus dur). Indique ta FTP pour un calcul plus juste.`);
     const long = blocks.filter(b => b.dur >= 120 && !b.easy).map(b => Math.max(b.a, b.b));
     const ref = ftp || (long.length ? Math.max(...long) : Math.max(1, ...blocks.map(b => Math.max(b.a, b.b))));
     const th = ftp ? [0.75, 0.9, 1.05] : [0.65, 0.8, 0.95];
@@ -605,7 +616,8 @@ Ma séance :
         // Dans une répétition, effort et récup se jugent l'un par rapport à l'autre, pas dans l'absolu.
         const sib = blocks.slice(i - b.part, i - b.part + b.parts).map(x => Math.max(x.a, x.b));
         const hi = Math.max(...sib), lo = Math.min(...sib);
-        base = b.rest ? "Repos" : b.easy ? "Récup" : b.sprint ? "Sprint" : hi === lo ? (b.zone >= 2 ? "Effort" : "Récup") : peak === hi ? "Effort" : peak === lo ? "Récup" : (b.zone >= 2 ? "Effort" : "Récup");
+        // « Récup » seulement si nettement plus facile que l'effort de la série (172 W puis 181 W : deux efforts).
+        base = b.rest ? "Repos" : b.easy ? "Récup" : b.sprint ? "Sprint" : peak <= hi * 0.75 ? "Récup" : (peak === hi || b.zone >= 2 || peak >= hi * 0.85) ? "Effort" : "Récup";
       }
       b.name = b.rep ? `${base} ${b.rep[0]}/${b.rep[1]}` : base;
       b.start = t; t += b.dur * 1000; b.end = t;

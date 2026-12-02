@@ -77,6 +77,13 @@ const CASES = [
   { name: "« Total : ≈ » tolère un petit écart", text: "40min @ 200W\nTotal : ≈ 42min", blocks: 1, total: 2400, noWarn: true },
   { name: "sortie du nouveau guide IA (watts partout, repos à 0 W, cadence sur chaque effort)", text: "Échauffement: 8min from 100 to 187W @ 85-95rpm\n30sec @ 187W @ 85-95rpm, 30sec @ 75W\n30sec @ 205W @ 85-95rpm, 30sec @ 75W\nRepos: 2min @ 0W\n4x 3min @ 172W @ 85-95rpm, 3min @ 181W @ 85-95rpm, 2min @ 0W\nRetour au calme: 4min @ 75W\nTotal: 46min", blocks: 19, total: 2880,
     first: [[480, 100, 187, "85-95"], [30, 187, 187, "85-95"], [30, 75, 75, null], [30, 205, 205, "85-95"], [30, 75, 75, null], [120, 0, 0, null], [180, 172, 172, "85-95"], [180, 181, 181, "85-95"], [120, 0, 0, null]], names: [undefined, undefined, undefined, undefined, undefined, "Repos"] },
+  { name: "série « 4x 6min : » sans ligne vide : s'arrête au retour au calme", text: "4x 6min :\n3min @ 172W\n3min @ 181W\nCool down: 4min @ 100W", blocks: 9, total: 1680, names: ["Effort 1/4", "Effort 1/4"] },
+  { name: "série « 4 sets : » sans durée, lignes simples, puis bloc long", text: "4 sets :\n3min @ 172W\n2min easy\n10min @ 120W", ftp: 187, blocks: 9, total: 1800, first: [[180, 172, 172, null], [120, 75, 75, null]] },
+  { name: "série : une récup plus longue que l'effort reste dans la série", text: "3x :\n30sec @ 400W\n4min30sec easy\n\n10min @ 150W", ftp: 300, blocks: 7, total: 1500, names: ["Sprint 1/3", "Récup 1/3"] },
+  { name: "série à 4 lignes avec FTP et retour au calme nommé", text: "5 sets:\n1min @ 350W\n1min easy\n2min @ 300W\n2min easy\n\nCool down: 10min easy\nFTP: 280W", blocks: 21, total: 2400 },
+  { name: "deux efforts proches dans une série : pas de « Récup »", text: "4x 3min @ 172W, 3min @ 181W, 2min @ 0W", blocks: 12, total: 1920, names: ["Effort 1/4", "Effort 1/4", "Récup 1/4"] },
+  { name: "« easy » sans FTP : watts estimés et signalés", text: "6x 30sec @ 400W, 30sec easy", blocks: 12, total: 360, warn: /estimés à ~160 W/ },
+  { name: "mots « offset » / « interest » ne sont pas des repos", text: "5min @ 200W\n2min offset 150W\n3min interest 150W", blocks: 3, total: 600, first: [[300, 200, 200, null], [120, 150, 150, null], [180, 150, 150, null]] },
   { name: "effort sous la FTP reste nommé Effort", text: "4x 3min @ 264W, 2min @ 156W\nFTP: 300W", blocks: 8, total: 1200, names: ["Effort 1/4", "Récup 1/4"] }
 ];
 
