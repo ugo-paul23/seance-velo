@@ -76,6 +76,22 @@ input#ftp { width: 110px; background: var(--panel); border: 1px solid var(--line
 .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; max-height: 320px; overflow-y: auto; }
 table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
 th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.c-sh { display: none; }
+@media (max-width: 430px) {
+  /* Téléphone en portrait : les 4 colonnes utiles tiennent sans défilement horizontal. */
+  table { font-size: 13px; }
+  th, td { padding: 7px 5px; }
+  th:first-child, td:first-child { display: none; }
+  th { font-size: 11px; letter-spacing: .03em; }
+  .c-lg { display: none; } .c-sh { display: inline; }
+  .dot { margin-right: 5px; }
+}
+@media (max-width: 360px) {
+  table { font-size: 12px; }
+  th, td { padding: 7px 3px; }
+  th { font-size: 10px; letter-spacing: 0; }
+  .dot { width: 8px; height: 8px; margin-right: 4px; }
+}
 th { position: sticky; top: 0; background: var(--panel); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 td.w { font-weight: 700; }
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; vertical-align: 1px; }
@@ -166,8 +182,8 @@ pre#prompt { white-space: pre-wrap; background: var(--panel); border-radius: 8px
   .next { grid-area: next; } .global { grid-area: global; } .controls { grid-area: controls; align-self: end; } .opts { grid-area: opts; font-size: 13px; }
   .controls button { min-height: 48px; }
   .opts label { min-height: 28px; }
-  #watts { font-size: min(22vw, 30vh); }
-  .big { font-size: min(8vw, 13vh); }
+  #watts { font-size: min(18vw, 23vh); }
+  .big { font-size: min(6.5vw, 10vh); }
   .duo > div { padding: 4px 10px; }
   .next { padding: 6px 12px; } .next b { font-size: 17px; }
   #wake { font-size: 11px; }
@@ -183,8 +199,8 @@ pre#prompt { white-space: pre-wrap; background: var(--panel); border-radius: 8px
 }
 @media (orientation: landscape) and (max-height: 340px) {
   .opts-btns { flex-wrap: nowrap; }
-  #watts { font-size: min(20vw, 25vh); }
-  .big { font-size: min(7vw, 11vh); }
+  #watts { font-size: min(18vw, 21vh); }
+  .big { font-size: min(6vw, 9.5vh); }
   .controls button { min-height: 40px; }
   #ride { row-gap: 6px; padding-top: calc(env(safe-area-inset-top, 0px) + 6px); padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 6px); }
   .controls button { font-size: 16px; white-space: nowrap; }
@@ -240,7 +256,7 @@ pre#prompt { white-space: pre-wrap; background: var(--panel); border-radius: 8px
     <canvas id="profPreview" aria-label="Profil de la séance"></canvas>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>#</th><th>Bloc</th><th>Durée</th><th>Puissance</th><th>Cadence</th></tr></thead>
+        <thead><tr><th>#</th><th>Bloc</th><th>Durée</th><th>Puissance</th><th><span class="c-lg">Cadence</span><span class="c-sh">rpm</span></th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
     </div>
@@ -255,20 +271,34 @@ pre#prompt { white-space: pre-wrap; background: var(--panel); border-radius: 8px
 
   <details>
     <summary>Ta séance est écrite autrement ?</summary>
-    <p>Copie ce texte dans n'importe quelle IA (ChatGPT, Claude, Gemini…), colle ta séance à la fin, puis colle sa réponse ici.</p>
-    <pre id="prompt">Réécris ma séance de vélo ci-dessous dans ce format exact, une ligne par bloc, dans un bloc de code, sans aucun autre texte (pas de guillemets, pas de numéros, pas de gras, pas de sous-liste). Exemples de lignes :
+    <p>Copie ce texte dans n'importe quelle IA (ChatGPT, Claude, Gemini…) et colle ta séance à la fin. Si elle te pose des questions (watts des récups, FTP…), réponds-lui, puis colle sa réponse ici avec le bouton Copier de son bloc de code.</p>
+    <pre id="prompt">Tu vas réécrire ma séance de home trainer (collée en bas) pour une app qui lit un format précis.
+
+1. D'abord, vérifie s'il manque une info. Si oui, pose-moi tes questions, toutes en une fois, et attends mes réponses avant d'écrire la séance :
+- un bloc sans watts (« easy », « récup », « souple », RPE…) : demande combien de watts. Propose environ 40 % de ma FTP (RPE 3-4), en watts.
+- « full rest », « repos », « rest » : demande si c'est bien 0 W (arrêt de pédalage). Propose 0 W.
+- s'il faut ma FTP pour calculer des watts et qu'elle n'est ni donnée ni déductible, demande-la.
+- si quelque chose d'autre est ambigu (nombre de répétitions, durée…), demande.
+S'il ne manque rien, passe directement à l'étape 2.
+
+2. Puis réponds UNIQUEMENT avec la séance, dans un bloc de code, une ligne par bloc, sans aucun autre texte (pas de guillemets, pas de numéros, pas de gras, pas de sous-liste). Exemples de lignes :
+Échauffement: 10min from 118 to 215W @ 90rpm
 5min @ 85rpm, 215W
-10min from 118 to 215W
 4x 3min @ 100rpm, 264W, 2min @ 85rpm, 156W
-Une répétition tient sur UNE seule ligne, comme ci-dessus.
-Durées en min et sec (1min 30sec). Puissance en W, ou en % de FTP (90%). Si la séance est en zones ou en ressenti, convertis en % de FTP. Cadence en rpm seulement si elle est donnée.
-Tu peux commencer une ligne par un nom suivi de deux-points (Échauffement: 10min from 118 to 215W).
-À la fin, ajoute FTP: 300W si la séance donne une FTP, et Total: 77min si elle donne une durée totale.
+2min @ 0W
+Règles :
+- Puissance toujours en watts (W). Si la séance donne des watts et des % (ex. 172W (92% FTP)), garde seulement les watts. Si elle n'a que des %, convertis en watts avec ma FTP.
+- Une répétition tient sur UNE seule ligne, comme ci-dessus.
+- Durées en min et sec (1min 30sec).
+- Si une cadence générale est donnée (ex. « Cadence 85-95 rpm »), ajoute-la à chaque bloc d'effort (@ 85-95rpm), pas aux blocs à 0 W.
+- Tu peux commencer une ligne par un nom suivi de deux-points (Échauffement: …).
+- À la fin, ajoute Total: 46min si la séance donne une durée totale.
 
 Ma séance :
 [colle ta séance ici]</pre>
     <button class="btn-ghost" id="copy" type="button">Copier le texte</button>
   </details>
+  <p class="hint" id="statsNote" hidden>Statistiques de visite anonymes, sans cookies (GoatCounter). Le contenu de ta séance n'est jamais envoyé.</p>
 </main>
 
 <section id="ride" hidden aria-live="off">
@@ -394,8 +424,13 @@ Ma séance :
       return { a: (+m[1] + +m[2]) / 2, b: (+m[1] + +m[2]) / 2, pct: m[3] === "%", range: [+m[1], +m[2]] };
     if ((m = t.match(new RegExp("(\\d+(?:[.,]\\d+)?)\\s*" + U + "(?![a-z])", "i"))))
       return { a: parseFloat(m[1].replace(",", ".")), b: parseFloat(m[1].replace(",", ".")), pct: m[2] === "%" };
+    // Sans watts ni % : « 2min full rest », « 30sec easy », « 4min récup »… → bloc facile, calculé ensuite.
+    if (REST_WORDS.test(t)) return { easy: true, rest: true, a: 0, b: 0 };
+    if (EASY_WORDS.test(t)) return { easy: true, a: 0, b: 0 };
     return null;
   }
+  const REST_WORDS = /(?:^|[^a-zà-ÿ])(full\s*rest|rest|repos(?:\s*complet)?|off|arr[êe]t|pause)(?![a-zà-ÿ])/i;
+  const EASY_WORDS = /(?:^|[^a-zà-ÿ])(easy|facile|souple|tranquille|l[ée]ger|light|r[ée]cup(?:[ée]ration)?|recovery|recup|cool\s*down|retour\s*au\s*calme|endurance\s*fondamentale)(?![a-zà-ÿ])/i;
 
   function parseRpm(t) {
     const m = t.match(/(\d+)\s*(?:-\s*(\d+)\s*)?(?:rpm|tr\s*\/?\s*min|t\/min)/i);
@@ -415,8 +450,14 @@ Ma séance :
   const restoreBreaks = text => text.replace(LOST_BREAK, "$1\n");
 
   function parseSession(text) {
-    const out = { segs: [], warnings: [], notes: [], ftp: null, total: null };
+    const out = { segs: [], warnings: [], notes: [], ftp: null, total: null, totalApprox: false, defaultRpm: null, ftpGuess: null };
     const lines = restoreBreaks(text).split(/\r?\n/);
+    // « 172W (92% FTP) » : la séance donne watts et % ensemble → on en déduit la FTP (médiane si plusieurs).
+    const guesses = [];
+    const FTP_PAIR = /(\d{2,4})\s*w(?:atts?)?\s*[(\[,;/-]?\s*(\d{2,3}(?:[.,]\d)?)\s*%\s*(?:de\s+(?:la\s+)?|of\s+)?ftp/gi;
+    let fm;
+    while ((fm = FTP_PAIR.exec(text))) { const pct = parseFloat(fm[2].replace(",", ".")); if (pct >= 30) guesses.push(+fm[1] / (pct / 100)); }
+    if (guesses.length) { guesses.sort((x, y) => x - y); out.ftpGuess = Math.round(guesses[Math.floor(guesses.length / 2)]); }
     let group = null; // répétition annoncée seule sur sa ligne (« 4x : ») suivie de ses blocs en sous-liste
 
     const flush = () => {
@@ -439,7 +480,7 @@ Ma séance :
     lines.forEach((raw, i) => {
       const n = i + 1;
       if (!raw.trim()) endVert();
-      if (group && raw.trim() && !(indentOf(raw) > group.indent || (!group.bullet && bulleted(raw)))) flush();
+      if (group && raw.trim() && !(group.untilBlank || indentOf(raw) > group.indent || (!group.bullet && bulleted(raw)))) flush();
       if (group && !raw.trim()) { if (group.items.length) flush(); return; }
       let line = normalize(clean(raw));
       if (!line) return;
@@ -464,6 +505,9 @@ Ma séance :
         vert = vert || { label: lastNote, line: n, sec: 0, power: null, rpm: null };
         vert.power = parsePower(line); return;
       }
+      if (/^(cadence|rpm)$/.test(low) && !vert && parseRpm(line + (/rpm/i.test(line) ? "" : " rpm")) && !durationGroups(line).length) {
+        out.defaultRpm = parseRpm(line + (/rpm/i.test(line) ? "" : " rpm")); return;
+      }
       if (/^(cadence|rpm)$/.test(low) && vert) {
         const r = parseRpm(line) || (line.match(/^(\d{2,3})\b/) ? parseRpm(line.match(/^(\d{2,3})/)[1] + "rpm") : null);
         vert.rpm = r; return;
@@ -472,7 +516,9 @@ Ma séance :
         const m = line.match(/(\d{2,4})/); if (m) out.ftp = +m[1]; return;
       }
       if (/^(total|dur[ée]e totale|temps total)/.test(low)) {
-        const g = durationGroups(line); if (g.length) out.total = g.reduce((s, x) => s + x.sec, 0); return;
+        const g = durationGroups(line);
+        if (g.length) { out.total = g.reduce((s, x) => s + x.sec, 0); out.totalApprox = /[≈~]|environ|approx|about|ca\./i.test(line); }
+        return;
       }
       let reps = 1, m;
       if ((m = line.match(REP_HEAD))) { reps = +m[1]; line = line.slice(m[0].length); }
@@ -480,9 +526,16 @@ Ma séance :
       const groups = durationGroups(line);
       if (!groups.length) {
         if (reps > 1 && !group) { group = { reps, label, line: n, indent: indentOf(raw), bullet: bulleted(raw), items: [] }; return; }
+        // « ⚙️ Cadence 85-95 rpm » seule sur sa ligne : cadence par défaut pour les blocs qui n'en donnent pas.
+        if (!label && /cadence|rpm/i.test(line) && parseRpm(line)) { out.defaultRpm = parseRpm(line); return; }
         endVert(); out.notes.push(raw.trim()); lastNote = label || line; return;
       }
       endVert();
+      // « 4 sets of 6min : » puis les blocs en dessous : en-tête de répétition (sa durée est un résumé, pas un bloc).
+      if (reps > 1 && !group && /:\s*$/.test(line) && !parsePower(line.replace(/:\s*$/, ""))) {
+        group = { reps, label, line: n, indent: indentOf(raw), bullet: bulleted(raw), items: [], untilBlank: true };
+        return;
+      }
       if (/\d\s*x\s*\d/i.test(line))
         out.warnings.push(`Ligne ${n} : répétition dans une répétition, pas gérée. Écris les tours à plat (une ligne par répétition).`);
       const parts = groups.map((g, k) => {
@@ -515,20 +568,29 @@ Ma séance :
     const okFtp = v => v >= 50 && v <= 2000;
     if (ftpInput && !okFtp(ftpInput)) warnings.push(`FTP ${ftpInput} W ignorée : elle doit être entre 50 et 2000 W.`);
     if (parsed.ftp && !okFtp(parsed.ftp)) warnings.push(`FTP ${parsed.ftp} W de la séance ignorée : elle doit être entre 50 et 2000 W.`);
-    const ftp = (okFtp(ftpInput) && ftpInput) || (okFtp(parsed.ftp) && parsed.ftp) || null;
+    let ftp = (okFtp(ftpInput) && ftpInput) || (okFtp(parsed.ftp) && parsed.ftp) || null;
+    if (!ftp && okFtp(parsed.ftpGuess)) {
+      ftp = parsed.ftpGuess;
+      warnings.push(`FTP déduite de ta séance : ${ftp} W (d'après les watts et les % indiqués). Tu peux la corriger dans le champ FTP.`);
+    }
     const needsFtp = parsed.segs.some(s => s.power.pct);
-    if (needsFtp && !ftp) warnings.push("Ta séance est en % de FTP : indique ta FTP pour calculer les watts.");
-    const blocks = parsed.segs
-      .filter(s => !s.power.pct || ftp)
+    if (needsFtp && !ftp) warnings.push("Ta séance est en % de FTP : indique ta FTP dans le champ ci-dessus pour calculer les watts.");
+    const blocks = (needsFtp && !ftp ? [] : parsed.segs)
       .map(s => {
         const k = s.power.pct ? ftp / 100 : 1;
         return {
           dur: s.sec, a: Math.round(s.power.a * k), b: Math.round(s.power.b * k),
           range: s.power.range ? s.power.range.map(v => Math.round(v * k)) : null,
-          ramp: !!s.power.ramp, rpm: s.rpm, label: s.label, rep: s.rep, part: s.part, parts: s.parts
+          ramp: !!s.power.ramp, rpm: s.rpm || (s.power.rest ? null : parsed.defaultRpm), label: s.label, rep: s.rep, part: s.part, parts: s.parts,
+          easy: !!s.power.easy, rest: !!s.power.rest
         };
       });
-    const long = blocks.filter(b => b.dur >= 120).map(b => Math.max(b.a, b.b));
+    // Blocs « easy » : 40 % de la FTP (RPE 3-4), ou, sans FTP, du bloc dur le plus long. « Full rest » / « repos » : 0 W.
+    const hard = blocks.filter(b => !b.easy);
+    const longHard = hard.filter(b => b.dur >= 120).map(b => Math.max(b.a, b.b));
+    const base = ftp || (longHard.length ? Math.max(...longHard) : hard.length ? Math.max(...hard.map(b => Math.max(b.a, b.b))) : 200);
+    blocks.forEach(b => { if (b.easy) b.a = b.b = b.rest ? 0 : Math.round(base * 0.4); });
+    const long = blocks.filter(b => b.dur >= 120 && !b.easy).map(b => Math.max(b.a, b.b));
     const ref = ftp || (long.length ? Math.max(...long) : Math.max(1, ...blocks.map(b => Math.max(b.a, b.b))));
     const th = ftp ? [0.75, 0.9, 1.05] : [0.65, 0.8, 0.95];
     const zoneOf = w => { const p = w / ref; return p < th[0] ? 0 : p < th[1] ? 1 : p < th[2] ? 2 : 3; };
@@ -537,18 +599,19 @@ Ma séance :
       const peak = Math.max(b.a, b.b);
       b.zone = zoneOf(peak);
       b.sprint = (ftp && peak / ftp >= 1.2) || (b.zone === 3 && b.dur <= 60);
-      let base = b.label || (b.sprint ? "Sprint" : b.ramp ? "Rampe" : ZONE_NAMES[b.zone]);
+      if (b.easy) { b.zone = 0; b.sprint = false; }
+      let base = b.label || (b.rest ? "Repos" : b.easy ? "Récup" : b.sprint ? "Sprint" : b.ramp ? "Rampe" : ZONE_NAMES[b.zone]);
       if (b.rep && b.parts > 1 && !b.label) {
         // Dans une répétition, effort et récup se jugent l'un par rapport à l'autre, pas dans l'absolu.
         const sib = blocks.slice(i - b.part, i - b.part + b.parts).map(x => Math.max(x.a, x.b));
         const hi = Math.max(...sib), lo = Math.min(...sib);
-        base = b.sprint ? "Sprint" : hi === lo ? (b.zone >= 2 ? "Effort" : "Récup") : peak === hi ? "Effort" : peak === lo ? "Récup" : (b.zone >= 2 ? "Effort" : "Récup");
+        base = b.rest ? "Repos" : b.easy ? "Récup" : b.sprint ? "Sprint" : hi === lo ? (b.zone >= 2 ? "Effort" : "Récup") : peak === hi ? "Effort" : peak === lo ? "Récup" : (b.zone >= 2 ? "Effort" : "Récup");
       }
       b.name = b.rep ? `${base} ${b.rep[0]}/${b.rep[1]}` : base;
       b.start = t; t += b.dur * 1000; b.end = t;
     });
     const total = t;
-    if (parsed.total && Math.abs(parsed.total * 1000 - total) > 30000)
+    if (parsed.total && blocks.length && Math.abs(parsed.total * 1000 - total) > Math.max(30000, parsed.totalApprox ? parsed.total * 100 : 0))
       warnings.push(`Total annoncé ${fmt(parsed.total * 1000)}, calculé ${fmt(total)} : vérifie les blocs.`);
     if (!blocks.length && !warnings.length) warnings.push("Aucun bloc trouvé. Une ligne doit contenir une durée et une puissance, par exemple « 3min @ 100rpm, 264W ».");
     return { blocks, total, warnings, ftp, ref, zoneOf, notes: parsed.notes };
@@ -561,7 +624,7 @@ Ma séance :
     return h ? `${h}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}` : `${m}:${String(sec).padStart(2, "0")}`;
   }
   const fmtCd = ms => fmt(Math.ceil(Math.max(0, ms) / 1000) * 1000);
-  const powTxt = b => b.ramp ? `${b.a} → ${b.b} W` : b.range ? `${b.range[0]}-${b.range[1]} W` : `${b.a} W`;
+  const powTxt = b => b.rest ? "0 W (repos)" : b.easy ? `souple ~${b.a} W` : b.ramp ? `${b.a} → ${b.b} W` : b.range ? `${b.range[0]}-${b.range[1]} W` : `${b.a} W`;
   const rpmTxt = b => !b.rpm ? "libre" : b.rpm.lo === b.rpm.hi ? `${b.rpm.lo}` : `${b.rpm.lo}-${b.rpm.hi}`;
 
   // ---------- Profil ----------
@@ -717,7 +780,7 @@ Ma séance :
         const nb = bl[idx];
         beep(nb.sprint ? 1320 : 740, 0.6, 0.35); buzz([220, 90, 220]); flash();
       }
-      if (finished && S.running) { beep(520, 0.9, 0.35); buzz([400]); }
+      if (finished && S.running) { beep(520, 0.9, 0.35); buzz([400]); track("seance-terminee"); }
       S.idx = idx; S.lastRem = null; S.silentJump = false;
     }
     if (finished) {
@@ -777,6 +840,30 @@ Ma séance :
   }
   function jumpTo(ms) { S.elapsed = Math.max(0, Math.min(plan.total, ms)); S.last = Date.now(); S.silentJump = true; tick(); store(); }
 
+  // ---------- Statistiques anonymes (GoatCounter) ----------
+  // Désactivé tant que GC_CODE est vide. Aucun cookie, pas d'IP stockée, jamais le texte de la séance :
+  // seulement des visites et des actions (« seance-lancee »…). Ignoré en local (file://, localhost) par GoatCounter.
+  const GC_CODE = "";
+  const sentOnce = new Set();
+  function track(name, once) {
+    if (!GC_CODE || (once && sentOnce.has(name))) return;
+    if (once) sentOnce.add(name);
+    try {
+      const send = () => window.goatcounter.count({ path: "action/" + name, title: name, event: true });
+      if (window.goatcounter && window.goatcounter.count) send();
+      else (window.__gcQueue = window.__gcQueue || []).push(send);
+    } catch (e) {}
+  }
+  if (GC_CODE) {
+    $("statsNote").hidden = false;
+    const sc = document.createElement("script");
+    sc.async = true; sc.src = "https://gc.zgo.at/count.js";
+    sc.dataset.goatcounter = `https://${GC_CODE}.goatcounter.com/count`;
+    sc.onload = () => { (window.__gcQueue || []).splice(0).forEach(f => { try { f(); } catch (e) {} }); };
+    document.head.appendChild(sc);
+  }
+  window.SeanceVelo_track = track; // pour les tests
+
   // ---------- Plein écran ----------
   // Android, iPad, ordinateur : API plein écran. iPhone : Safari ne le permet pas, seul l'ajout à l'écran d'accueil
   // ouvre l'app sans barres (mode « standalone ») : on l'explique une fois, seulement sur iPhone hors de ce mode.
@@ -789,6 +876,7 @@ Ma séance :
   $("fs").hidden = !canFs;
   const renderFs = () => { $("fs").textContent = isFs() ? "⤡" : "⛶"; $("fs").setAttribute("aria-label", isFs() ? "Quitter le plein écran" : "Plein écran"); };
   $("fs").addEventListener("click", () => {
+    if (!isFs()) track("plein-ecran", true);
     try {
       if (isFs()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
       else { const p = (docEl.requestFullscreen || docEl.webkitRequestFullscreen).call(docEl); if (p && p.catch) p.catch(() => {}); }
@@ -865,6 +953,7 @@ Ma séance :
     } catch (e) { return false; }
   }
   async function reportBug(fromRide) {
+    track(fromRide ? "bug-pendant-seance" : "bug");
     if (fromRide) {
       bugFromRide = { elapsed: S.elapsed, idx: Math.min(blockAt(S.elapsed), plan.blocks.length - 1) };
       setRunning(false); // la séance attend en pause pendant qu'on écrit le message
@@ -888,11 +977,16 @@ Ma séance :
       if (v.endsWith(sep + EXAMPLE) && v.trim() !== EXAMPLE) { el.seance.value = v.slice(0, v.length - EXAMPLE.length).trim(); return; }
     }
   };
-  const onEdit = () => { clearTimeout(editTimer); editTimer = setTimeout(() => { stripExample(); S.elapsed = 0; refresh(); showResume(); store(); }, 250); };
+  const onEdit = () => { clearTimeout(editTimer); editTimer = setTimeout(() => {
+    stripExample(); S.elapsed = 0; refresh(); showResume(); store();
+    // Une fois par visite : la séance collée a-t-elle été lue ? (« 0 bloc » = le cas « ça marche pas »)
+    if (el.seance.value.trim()) track(plan.blocks.length ? "seance-lue" : "lecture-0-bloc", true);
+  }, 250); };
   el.seance.addEventListener("input", onEdit);
   el.seance.addEventListener("focus", () => { if (el.seance.value.trim() === EXAMPLE) el.seance.select(); });
   el.ftp.addEventListener("input", () => { refresh(); store(); });
-  el.go.addEventListener("click", () => { if (S.elapsed >= plan.total) S.elapsed = 0; openRide(); });
+  el.go.addEventListener("click", () => { if (S.elapsed >= plan.total) S.elapsed = 0; track("seance-lancee"); openRide(); });
+  $("howto").addEventListener("click", () => track("video-tuto"));
   el.resume.addEventListener("click", openRide);
   $("back").addEventListener("click", closeRide);
   $("doneBack").addEventListener("click", () => { S.elapsed = 0; closeRide(); });
